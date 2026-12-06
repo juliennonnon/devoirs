@@ -1,0 +1,16 @@
+{
+ "name": "Mes devoirs",
+ "short_name": "Mes devoirs",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#2f86f6",
+ "theme_color": "#2f86f6",
+ "icons": [
+  {
+   "src": "icon.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  }
+ ]
+}

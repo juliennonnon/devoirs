@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="fr"><head>
+<link rel="apple-touch-icon" href="icon.png"><link rel="manifest" href="manifest.json"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Wortschatz 4 – Mein Tag</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:-apple-system,system-ui,sans-serif;background:linear-gradient(160deg,#1e3a8a,#7c3aed);color:#1f2937;min-height:100vh}
+header{color:#fff;text-align:center;padding:18px 10px 6px}
+header h1{margin:0;font-size:26px}header p{margin:4px 0 0;opacity:.85}
+#stars{font-size:18px;margin-top:6px}
+nav{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:10px}
+nav button{border:0;border-radius:14px;padding:12px 16px;font-size:17px;font-weight:700;background:#ffffff33;color:#fff}
+nav button.on{background:#fbbf24;color:#1f2937}
+main{max-width:640px;margin:0 auto;padding:10px 14px 40px}
+.card{background:#fff;border-radius:22px;padding:22px;box-shadow:0 10px 30px #0004;text-align:center}
+.big{font-size:30px;font-weight:800;margin:10px 0}
+.sub{color:#6b7280;font-size:17px}
+.tip{background:#fef3c7;border-radius:14px;padding:12px;margin-top:14px;font-size:17px;text-align:left}
+.conj{background:#e0e7ff;border-radius:14px;padding:10px;margin-top:10px;font-size:16px}
+.btn{border:0;border-radius:14px;padding:14px 18px;font-size:18px;font-weight:700;background:#7c3aed;color:#fff;margin:6px}
+.btn.g{background:#10b981}.btn.r{background:#ef4444}.btn.l{background:#e5e7eb;color:#111}
+.flip{min-height:260px;display:flex;flex-direction:column;justify-content:center;cursor:pointer}
+.opts{display:grid;gap:10px;margin-top:14px}
+.opt{border:3px solid #e5e7eb;background:#fff;border-radius:16px;padding:16px;font-size:19px;font-weight:600}
+.opt.ok{background:#d1fae5;border-color:#10b981}.opt.ko{background:#fee2e2;border-color:#ef4444}
+input{width:100%;font-size:22px;padding:14px;border-radius:14px;border:3px solid #c4b5fd;text-align:center}
+.keys button{border:0;background:#e0e7ff;border-radius:10px;font-size:22px;padding:10px 16px;margin:6px 3px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tile{background:#fff;border-radius:14px;padding:14px 8px;font-size:16px;font-weight:600;min-height:64px;border:3px solid transparent}
+.tile.sel{border-color:#fbbf24}.tile.done{opacity:.25}
+.prog{height:10px;background:#ffffff44;border-radius:6px;margin:0 0 12px;overflow:hidden}.prog div{height:100%;background:#fbbf24;transition:.3s}
+.fb{font-size:20px;font-weight:700;min-height:30px;margin-top:10px}
+.speak{background:none;border:0;font-size:30px}
+</style></head><body>
+<header><h1>🇩🇪 Wortschatz 4 – Mein Tag</h1><p>Je peux dire ce que je fais chaque jour</p><div id="stars"></div></header>
+<nav>
+<button data-m="learn" class="on">📖 Apprendre</button>
+<button data-m="quiz">🎯 Quiz</button>
+<button data-m="write">✍️ Écrire</button>
+<button data-m="match">🧩 Paires</button>
+</nav>
+<main id="app"></main>
+<script>
+const V=[
+{de:"Wann?",fr:"Quand ?",ex:"Wann? – Um drei Uhr. (À trois heures.)",tip:"⏰ <b>Wann</b> → « Quand » : les deux mots ont un <b>n</b> et posent la question du moment. Réponse avec <b>um</b> : um drei Uhr."},
+{de:"Hausaufgaben machen",fr:"faire ses devoirs",tip:"🏠 <b>Haus</b> = maison + <b>Aufgaben</b> = tâches → les tâches qu'on fait à la maison = les devoirs !"},
+{de:"einen Film sehen",fr:"regarder un film",ex:"aussi : eine Serie sehen (regarder une série)",tip:"👀 <b>sehen</b> = voir. Pense à « <b>s</b>cène » : on voit une scène de film."},
+{de:"schlafen",fr:"dormir",conj:"ich schlafe, du schläfst, er/sie schläft",tip:"😴 <b>schlafen</b> sonne comme « chlaf… » le bruit d'un chat qui s'écroule dans son panier. Attention : du schl<b>ä</b>fst, er schl<b>ä</b>ft !"},
+{de:"aufstehen",fr:"se lever",conj:"ich stehe auf, du stehst auf, er/sie steht auf",tip:"⬆️ <b>auf</b> = en haut + <b>stehen</b> = être debout → se mettre debout. Le <b>auf</b> saute à la fin : ich stehe <b>auf</b>."},
+{de:"frühstücken",fr:"prendre son petit déjeuner",conj:"ich frühstücke, du frühstückst, er/sie frühstückt",tip:"🥐 <b>früh</b> = tôt + <b>Stück</b> = un morceau → un morceau mangé tôt le matin !"},
+{de:"Zähne putzen",fr:"se brosser les dents",conj:"ich putze, du putzt, er/sie putzt",tip:"🦷 <b>Zähne</b> = les dents (pense à « zzzz » la brosse électrique) + <b>putzen</b> = nettoyer."},
+{de:"der Unterricht",fr:"l'enseignement, les cours",tip:"🏫 <b>DER</b> Unterricht (masculin). Imagine-toi assis <b>unter</b> (sous) le regard du prof pendant le cours."},
+{de:"anfangen",fr:"commencer",ex:"Die Schule fängt um acht Uhr an. (L'école commence à 8 h.)",tip:"🚦 <b>anfangen</b> : « an » comme « allumer » (le cours s'allume). Le <b>an</b> va à la fin : die Schule fängt … <b>an</b>."},
+{de:"aufhören",fr:"finir / se terminer",ex:"Der Unterricht hört um Viertel vor zwölf auf. (Les cours se terminent à midi moins le quart.)",tip:"🔔 <b>hören</b> = entendre. On <b>entend</b> la sonnerie → c'est fini ! Le <b>auf</b> va à la fin."},
+{de:"Es gibt Mittagessen.",fr:"C'est l'heure du dîner. / Il y a le dîner.",tip:"🍝 <b>Mittag</b> = midi + <b>Essen</b> = repas → le repas de midi (le dîner en Suisse) !"},
+{de:"etwas essen",fr:"manger quelque chose",tip:"🍎 <b>essen</b> = manger, comme dans Mittag<b>essen</b>. <b>etwas</b> = quelque chose."},
+{de:"anrufen",fr:"téléphoner / appeler",conj:"ich rufe an, du rufst an, er/sie ruft an",tip:"📞 <b>rufen</b> = appeler, crier. « Rrr-ufen » comme la sonnerie du téléphone ! Le <b>an</b> va à la fin."},
+{de:"ins Bett gehen",fr:"aller au lit",tip:"🛏️ <b>Bett</b> ressemble à l'anglais <b>bed</b> = lit. <b>gehen</b> = aller. Attention : <b>ins</b> Bett."}
+];
+let S={};try{S=JSON.parse(localStorage.getItem("wz4")||"{}")}catch(e){}
+function save(){try{localStorage.setItem("wz4",JSON.stringify(S))}catch(e){}stars()}
+function stars(){const k=V.filter((v,i)=>(S[i]||0)>=3).length;document.getElementById("stars").textContent=`⭐ ${k} / ${V.length} mots maîtrisés`}
+function win(i){S[i]=(S[i]||0)+1;save()}function lose(i){S[i]=Math.max(0,(S[i]||0)-1);save()}
+let voice;function loadV(){voice=speechSynthesis.getVoices().find(v=>v.lang.startsWith("de"))}
+if(window.speechSynthesis){loadV();speechSynthesis.onvoiceschanged=loadV}
+function say(t){if(!window.speechSynthesis)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang="de-DE";if(voice)u.voice=voice;u.rate=.8;speechSynthesis.speak(u)}
+const shuf=a=>a.map(x=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
+const norm=s=>s.toLowerCase().replace(/[?.!]/g,"").replace(/\s+/g," ").trim();
+// weighted pick: less known words come more often
+function pick(ex){let pool=[];V.forEach((v,i)=>{if(i===ex)return;const w=Math.max(1,4-(S[i]||0));for(let k=0;k<w;k++)pool.push(i)});return pool[Math.floor(Math.random()*pool.length)]}
+const app=document.getElementById("app");
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{document.querySelectorAll("nav button").forEach(x=>x.classList.remove("on"));b.classList.add("on");M[b.dataset.m]()});
+
+let li=0,flipped=false;
+const M={
+learn(){const v=V[li];app.innerHTML=`
+<div class="prog"><div style="width:${(li+1)/V.length*100}%"></div></div>
+<div class="card flip" id="f">${!flipped?`<div class="sub">${li+1} / ${V.length} · 👆 Touche pour voir l'allemand</div><div class="big">${v.fr}</div>`:
+`<div class="big">${v.de} <button class="speak" id="sp">🔊</button></div><div class="sub">${v.fr}</div>
+${v.conj?`<div class="conj">${v.conj}</div>`:""}${v.ex?`<div class="conj">${v.ex}</div>`:""}<div class="tip">💡 ${v.tip}</div>`}</div>
+<div style="text-align:center;margin-top:12px"><button class="btn l" id="p">◀︎</button><button class="btn" id="n">Suivant ▶︎</button></div>`;
+document.getElementById("f").onclick=e=>{if(e.target.id==="sp"){say(v.de);return}flipped=!flipped;M.learn();if(flipped)say(v.de)};
+document.getElementById("n").onclick=()=>{li=(li+1)%V.length;flipped=false;M.learn()};
+document.getElementById("p").onclick=()=>{li=(li-1+V.length)%V.length;flipped=false;M.learn()};},
+
+quiz(last){const i=pick(last),v=V[i];const dir=Math.random()<.5;
+const opts=shuf([i,...shuf(V.map((_,k)=>k).filter(k=>k!==i)).slice(0,3)]);
+app.innerHTML=`<div class="card"><div class="sub">${dir?"Comment dit-on en allemand ?":"Que veut dire ?"}</div>
+<div class="big">${dir?v.fr:v.de}</div>${!dir?`<button class="speak" id="sp">🔊</button>`:""}
+<div class="opts">${opts.map(k=>`<button class="opt" data-k="${k}">${dir?V[k].de:V[k].fr}</button>`).join("")}</div>
+<div class="fb" id="fb"></div><div id="more"></div></div>`;
+if(!dir){say(v.de);document.getElementById("sp").onclick=()=>say(v.de)}
+let done=false;app.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{if(done)return;done=true;const k=+b.dataset.k;
+app.querySelector(`[data-k="${i}"]`).classList.add("ok");
+if(k===i){win(i);document.getElementById("fb").textContent=shuf(["Super ! 🎉","Toll! 🌟","Bravo ! 💪","Sehr gut! 🚀"])[0];say(v.de);setTimeout(()=>M.quiz(i),1200)}
+else{b.classList.add("ko");lose(i);document.getElementById("fb").textContent="Presque… retiens le truc 👇";
+document.getElementById("more").innerHTML=`<div class="tip">💡 ${v.tip}</div><button class="btn" id="nx">Continuer ▶︎</button>`;say(v.de);
+document.getElementById("nx").onclick=()=>M.quiz(i)}})},
+
+write(last){const i=pick(last),v=V[i];let tries=0;
+app.innerHTML=`<div class="card"><div class="sub">Écris en allemand :</div><div class="big">${v.fr}</div>
+<input id="in" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="…">
+<div class="keys">${["ä","ö","ü","ß"].map(c=>`<button data-c="${c}">${c}</button>`).join("")}</div>
+<button class="btn" id="ok">Vérifier ✔︎</button><button class="btn l" id="hint">💡 Indice</button>
+<div class="fb" id="fb"></div><div id="more"></div></div>`;
+const inp=document.getElementById("in"),fb=document.getElementById("fb");
+app.querySelectorAll(".keys button").forEach(b=>b.onclick=()=>{inp.value+=b.dataset.c;inp.focus()});
+document.getElementById("hint").onclick=()=>{const w=v.de;fb.innerHTML=`Commence par : <b>${w.slice(0,Math.ceil(w.length/3))}…</b>`};
+const check=()=>{const g=norm(inp.value),a=norm(v.de);
+const okAlt=a.startsWith("einen film")&&(g==="einen film sehen"||g==="eine serie sehen");
+if(g===a||okAlt){win(i);fb.textContent="Parfait ! 🎉";say(v.de);setTimeout(()=>M.write(i),1300)}
+else{tries++;if(tries<2){fb.textContent="Pas tout à fait, réessaie ! (attention aux majuscules des noms 😉)"}
+else{lose(i);fb.innerHTML=`La réponse : <b>${v.de}</b>`;say(v.de);document.getElementById("more").innerHTML=`<div class="tip">💡 ${v.tip}</div><button class="btn" id="nx">Continuer ▶︎</button>`;document.getElementById("nx").onclick=()=>M.write(i)}}};
+// strict on capitals for nouns: compare case-sensitively except first letter of sentence
+const strict=()=>{const g=inp.value.trim().replace(/[?.!]/g,""),a=v.de.replace(/[?.!]/g,"");
+if(norm(g)===norm(a)&&g.slice(1)!==a.slice(1)){fb.textContent="Les lettres sont bonnes, mais vérifie les majuscules (les noms prennent une majuscule en allemand) !";return}check()};
+document.getElementById("ok").onclick=strict;inp.onkeydown=e=>{if(e.key==="Enter")strict()};},
+
+match(){const set=shuf(V.map((_,k)=>k)).slice(0,6);let tiles=shuf([...set.map(k=>({k,t:V[k].de})),...set.map(k=>({k,t:V[k].fr}))]);
+let sel=null,found=0,t0=Date.now();
+app.innerHTML=`<div class="card"><div class="sub">Relie l'allemand et le français 🧩</div><div class="grid" id="g" style="margin-top:12px">
+${tiles.map((x,j)=>`<button class="tile" data-j="${j}">${x.t}</button>`).join("")}</div><div class="fb" id="fb"></div></div>`;
+app.querySelectorAll(".tile").forEach(b=>b.onclick=()=>{const j=+b.dataset.j;if(b.classList.contains("done"))return;
+if(sel===null){sel=j;b.classList.add("sel");return}
+const a=app.querySelector(`[data-j="${sel}"]`);if(sel===j){a.classList.remove("sel");sel=null;return}
+if(tiles[sel].k===tiles[j].k&&sel!==j){a.classList.add("done");b.classList.add("done");say(V[tiles[j].k].de);win(tiles[j].k);found++;
+if(found===6){document.getElementById("fb").innerHTML=`Bravo ! Terminé en ${Math.round((Date.now()-t0)/1000)} s 🏆<br><button class="btn g" id="ag">Rejouer</button>`;document.getElementById("ag").onclick=M.match}}
+else{b.classList.add("ko");a.style.borderColor="#ef4444";setTimeout(()=>{a.style.borderColor="";},500)}
+a.classList.remove("sel");sel=null})}
+};
+stars();M.learn();
+</script>
+<div style="text-align:center;padding:18px 0 calc(env(safe-area-inset-bottom) + 18px);position:relative;z-index:5"><a href="./" style="display:inline-block;background:rgba(20,30,60,.75);color:#fff;font:600 15px system-ui,sans-serif;text-decoration:none;padding:10px 18px;border-radius:999px">← Tous mes devoirs</a></div>
+</body></html>

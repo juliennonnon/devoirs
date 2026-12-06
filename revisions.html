@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="fr"><head>
+<link rel="apple-touch-icon" href="icon.png"><link rel="manifest" href="manifest.json"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Mes révisions – Sciences et anglais</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:-apple-system,system-ui,sans-serif;background:linear-gradient(160deg,#1b2a4a,#3b1f4f);color:#fff;min-height:100vh}
+.wrap{max-width:640px;margin:0 auto;padding:18px}
+h1{font-size:26px;text-align:center;margin:10px 0 4px}
+.sub{text-align:center;opacity:.8;margin-bottom:18px}
+.card{background:rgba(255,255,255,.1);border-radius:20px;padding:20px;margin-bottom:14px}
+.big{display:block;width:100%;padding:22px;font-size:20px;font-weight:700;border:0;border-radius:18px;margin-bottom:14px;color:#fff;cursor:pointer}
+.m{background:linear-gradient(135deg,#e53935,#ff7043)}.e{background:linear-gradient(135deg,#1e88e5,#26c6da)}.q2{background:linear-gradient(135deg,#43a047,#9ccc65)}
+.opt{display:block;width:100%;text-align:left;padding:15px;font-size:17px;border:2px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#fff;border-radius:14px;margin:8px 0;cursor:pointer}
+.ok{background:#2e7d32!important;border-color:#66bb6a!important}.ko{background:#c62828!important;border-color:#ef5350!important}
+.q{font-size:20px;font-weight:700;margin:6px 0 12px;line-height:1.35}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.pill{background:rgba(255,255,255,.15);padding:6px 12px;border-radius:99px;font-weight:700}
+.bar{height:8px;background:rgba(255,255,255,.15);border-radius:9px;overflow:hidden;margin-bottom:14px}.bar i{display:block;height:100%;background:#ffca28;transition:.3s}
+.btn{padding:14px 18px;font-size:17px;font-weight:700;border:0;border-radius:14px;background:#ffca28;color:#222;cursor:pointer;margin:6px 4px 0 0}
+.btn.g{background:rgba(255,255,255,.18);color:#fff}
+.fb{margin-top:12px;font-size:16px;line-height:1.4}
+input.t{width:100%;font-size:19px;padding:14px;border-radius:12px;border:0;margin-top:6px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.chip{padding:12px 14px;border-radius:12px;background:rgba(255,255,255,.15);font-size:17px;cursor:pointer;border:0;color:#fff}
+.chip.sel{background:#ffca28;color:#222}
+.speak{font-size:44px;background:#26c6da;border:0;border-radius:50%;width:96px;height:96px;cursor:pointer;display:block;margin:10px auto}
+.ans{font-size:22px;font-weight:700;color:#ffe082;text-align:center;margin:12px 0}
+.center{text-align:center}.star{font-size:60px}
+.back{background:none;border:0;color:#fff;font-size:16px;opacity:.8;cursor:pointer}
+</style></head><body><div class="wrap" id="app"></div>
+<script>
+const $=s=>document.getElementById(s);const app=$('app');
+const shuffle=a=>a.map(x=>[Math.random(),x]).sort((p,q)=>p[0]-q[0]).map(x=>x[1]);
+let best={};try{best=JSON.parse(localStorage.getItem('thomasBest')||'{}')}catch(e){}
+function saveBest(k,v){if(!best[k]||v>best[k]){best[k]=v;try{localStorage.setItem('thomasBest',JSON.stringify(best))}catch(e){}}}
+function say(t,lang='en-GB',rate=.85){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang=lang;u.rate=rate;const v=speechSynthesis.getVoices().find(v=>v.lang.startsWith(lang.slice(0,2)));if(v)u.voice=v;speechSynthesis.speak(u)}catch(e){}}
+
+/* ---------- CHAMPIGNONS ---------- */
+const MUSH=[
+{t:'qcm',q:'Où se trouve la plus grande partie du champignon ?',a:'Sous terre',o:['Sous terre','Dans le chapeau','Dans le pied','Dans les lamelles']},
+{t:'qcm',q:'Comment s\'appelle la partie cachée sous terre, faite de filaments ?',a:'Le mycélium',o:['Le mycélium','Le carpophore','La volve','L\'anneau']},
+{t:'qcm',q:'Comment s\'appelle la partie visible à l\'extérieur ?',a:'Le carpophore',o:['Le carpophore','Le mycélium','La spore','La sève']},
+{t:'trou',q:'Complète : la partie visible du champignon s\'appelle le …',a:['carpophore']},
+{t:'trou',q:'Complète : les filaments cachés dans le sol forment le …',a:['mycelium','mycélium']},
+{t:'qcm',q:'Pourquoi ne peut-on pas manger tous les champignons ?',a:'Certains sont toxiques, même mortels',o:['Certains sont toxiques, même mortels','Ils sont trop durs','Ils n\'ont pas de goût','Ils sont trop petits']},
+{t:'vf',q:'Les champignons fabriquent leur propre nourriture, comme les plantes.',a:false,x:'Faux ! Ils ne fabriquent pas de nourriture : ils absorbent des substances avec leurs filaments.'},
+{t:'qcm',q:'Comment les champignons se nourrissent-ils ?',a:'Ils absorbent avec leurs filaments des matières mortes (végétaux morts, cadavres…)',o:['Ils absorbent avec leurs filaments des matières mortes (végétaux morts, cadavres…)','Grâce au soleil, comme les plantes','Ils mangent des insectes avec leur chapeau','Ils boivent seulement de l\'eau de pluie']},
+{t:'multi',q:'À quoi servent les champignons dans la vie de tous les jours ? (choisis-en 4)',a:['Faire du pain','Faire de la bière ou du vin','Faire des fromages','Créer des antibiotiques'],o:['Faire du pain','Faire de la bière ou du vin','Faire des fromages','Créer des antibiotiques','Fabriquer du plastique','Faire de l\'essence']},
+{t:'qcm',q:'Comment un champignon peut-il faire mourir un arbre ?',a:'Ses filaments abîment les « canalisations » qui transportent l\'eau et la sève',o:['Ses filaments abîment les « canalisations » qui transportent l\'eau et la sève','Il mange toutes les feuilles','Il bouche les racines avec son chapeau','Il empêche le soleil d\'arriver']},
+{t:'trou',q:'Complète : les filaments abîment les canalisations qui transportent l\'eau et la …',a:['seve','sève']},
+{t:'qcm',q:'Le cèpe vit en symbiose avec le chêne. Que donne le chêne au champignon ?',a:'De la nourriture',o:['De la nourriture','De l\'eau','Des sels minéraux','Des spores']},
+{t:'qcm',q:'Et que donne le cèpe au chêne ?',a:'De l\'eau et des sels minéraux',o:['De l\'eau et des sels minéraux','Du sucre','De la sève','De l\'ombre']},
+{t:'trou',q:'Complète : quand deux êtres vivants s\'entraident, on parle de …',a:['symbiose']},
+{t:'qcm',q:'Pourquoi est-il difficile de distinguer un champignon vénéneux d\'un comestible ?',a:'Ils se ressemblent beaucoup ; leur aspect ou leur nom peut tromper',o:['Ils se ressemblent beaucoup ; leur aspect ou leur nom peut tromper','Les vénéneux sont toujours rouges','Les comestibles sentent mauvais','On ne peut pas les toucher']},
+{t:'qcm',q:'Pourquoi mange-t-on des champignons ?',a:'Pour leur goût et parce qu\'ils sont nutritifs',o:['Pour leur goût et parce qu\'ils sont nutritifs','Pour devenir plus grand','Parce qu\'ils sont sucrés','Parce qu\'ils soignent tout']},
+{t:'ordre',q:'Remets dans l\'ordre la reproduction du champignon :',a:['Le carpophore libère des spores','Les spores tombent au sol','Elles germent en filaments « plus » et « moins »','Deux filaments différents se rencontrent et fusionnent']},
+{t:'trou',q:'Complète : pour se reproduire, le carpophore libère des …',a:['spores']},
+{t:'qcm',q:'Les filaments qui germent des spores sont de deux types. Lesquels ?',a:'« plus » et « moins »',o:['« plus » et « moins »','« mâle » et « femelle »','« grand » et « petit »','« rouge » et « blanc »']},
+{t:'qcm',q:'Sur le dessin de l\'amanite tue-mouches, la partie n°1 tout en haut, c\'est…',a:'Le chapeau',o:['Le chapeau','La volve','L\'anneau','Le pied']},
+{t:'qcm',q:'La petite « jupe » autour du pied s\'appelle…',a:'L\'anneau',o:['L\'anneau','La volve','Les lamelles','Le mycélium']},
+{t:'qcm',q:'La partie en forme de sac, à la base du pied, s\'appelle…',a:'La volve',o:['La volve','L\'anneau','Le chapeau','Les pores']},
+{t:'ordre',q:'Range les parties de l\'amanite de haut en bas :',a:['Chapeau','Lamelles','Anneau','Pied','Volve','Mycélium']},
+{t:'qcm',q:'Sous le chapeau, des petits trous comme une éponge, ce sont…',a:'Des pores',o:['Des pores','Des lamelles','Des plis','Des spores']},
+{t:'qcm',q:'Sous le chapeau, des fines lignes droites comme les rayons d\'une roue, ce sont…',a:'Des lamelles',o:['Des lamelles','Des pores','Des plis','Des filaments']},
+{t:'qcm',q:'Sous le chapeau, des lignes ondulées et irrégulières, ce sont…',a:'Des plis',o:['Des plis','Des lamelles','Des pores','Des volves']},
+{t:'trou',q:'Comment s\'appelle le champignon rouge à points blancs du dessin ? L\'amanite tue-…',a:['mouches','mouche']},
+{t:'vf',q:'Règle d\'or : je peux goûter un champignon trouvé dans la nature s\'il est joli.',a:false,x:'Faux ! Je ne touche pas et je ne goûte JAMAIS un champignon trouvé dans la nature.'},
+];
+const norm=s=>s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z]/g,'');
+
+let Q,i,score,locked;
+function startMush(n){Q=shuffle(MUSH).slice(0,n);i=0;score=0;showMush()}
+function head(title){return `<div class="top"><button class="back" onclick="home()">← Menu</button><span class="pill">⭐ ${score}</span></div><div class="bar"><i style="width:${i/Q.length*100}%"></i></div><div class="sub" style="margin:0 0 8px">${title} · ${i+1}/${Q.length}</div>`}
+function showMush(){
+ if(i>=Q.length)return end('Champignons','mush');
+ locked=false;const q=Q[i];let h=head('🍄 Champignons')+`<div class="card"><div class="q">${q.q}</div>`;
+ if(q.t==='qcm')h+=shuffle(q.o).map(o=>`<button class="opt" onclick="pick(this)">${o}</button>`).join('');
+ if(q.t==='vf')h+=`<button class="opt" onclick="pickVF(this,true)">✅ Vrai</button><button class="opt" onclick="pickVF(this,false)">❌ Faux</button>`;
+ if(q.t==='trou')h+=`<input class="t" id="ti" autocomplete="off" autocapitalize="off" placeholder="Écris ta réponse…" onkeydown="if(event.key==='Enter')chkT()"><button class="btn" onclick="chkT()">Valider</button>`;
+ if(q.t==='multi'){window.sel=new Set();h+=`<div class="chips">${shuffle(q.o).map(o=>`<button class="chip" onclick="tog(this)">${o}</button>`).join('')}</div><button class="btn" onclick="chkM()">Valider</button>`}
+ if(q.t==='ordre'){window.ord=[];window.pool=shuffle(q.a);h+=`<div id="od"></div>`}
+ h+=`<div class="fb" id="fb"></div></div>`;app.innerHTML=h;if(q.t==='ordre')drawOrd();
+}
+function good(msg){if(locked)return;locked=true;score++;$('fb').innerHTML='🎉 <b>Bravo !</b> '+(msg||'');nextBtn()}
+function bad(msg){if(locked)return;locked=true;$('fb').innerHTML='🤔 <b>Pas tout à fait.</b> '+msg;Q.push(Object.assign({},Q[i]));nextBtn()}
+function nextBtn(){$('fb').innerHTML+=`<br><button class="btn" onclick="i++;showMush()">Suivant →</button>`}
+function pick(b){if(locked)return;const a=Q[i].a;document.querySelectorAll('.opt').forEach(x=>{if(x.textContent===a)x.classList.add('ok')});if(b.textContent===a)good();else{b.classList.add('ko');bad('La bonne réponse : <b>'+a+'</b>')}}
+function pickVF(b,v){if(locked)return;if(v===Q[i].a){b.classList.add('ok');good(Q[i].x)}else{b.classList.add('ko');bad(Q[i].x)}}
+function chkT(){const v=norm($('ti').value);if(!v)return;if(Q[i].a.some(a=>norm(a)===v))good();else bad('Il fallait écrire : <b>'+Q[i].a[Q[i].a.length-1]+'</b>')}
+function tog(b){if(locked)return;b.classList.toggle('sel');sel.has(b.textContent)?sel.delete(b.textContent):sel.add(b.textContent)}
+function chkM(){const a=Q[i].a;const ok=a.length===sel.size&&a.every(x=>sel.has(x));if(ok)good();else bad('Les bonnes : <b>'+a.join(', ')+'</b>')}
+function drawOrd(){$('od').innerHTML=`<div style="min-height:40px">${ord.map((x,k)=>`<div class="opt" style="background:rgba(255,202,40,.25)">${k+1}. ${x}</div>`).join('')}</div><div class="chips">${pool.map(x=>`<button class="chip" onclick="addOrd(this)">${x}</button>`).join('')}</div>${ord.length?'<button class="btn g" onclick="ord=[];pool=shuffle(Q[i].a);drawOrd()">↺ Recommencer</button>':''}`}
+function addOrd(b){if(locked)return;const t=b.textContent;ord.push(t);pool=pool.filter(x=>x!==t);drawOrd();if(!pool.length){const a=Q[i].a;if(ord.every((x,k)=>x===a[k]))good('Ordre parfait !');else bad('Le bon ordre : <br>'+a.map((x,k)=>(k+1)+'. '+x).join('<br>'))}}
+
+/* ---------- ENGLISH ORAL ---------- */
+const ORAL=[
+{mode:'answer',q:'Hello!',fr:'Salutation',a:'Hello!'},
+{mode:'answer',q:'How old are you?',fr:'Quel âge as-tu ?',a:'I am ten.'},
+{mode:'answer',q:'Where are you from?',fr:'D\'où viens-tu ?',a:'I\'m from France.'},
+{mode:'answer',q:'What year are you in?',fr:'En quelle année es-tu ?',a:'I\'m in Year 7.'},
+{mode:'answer',q:'Who is he?',fr:'Qui est-ce ?',a:'He is Louis.'},
+{mode:'ask',q:'My name is Joshua.',fr:'Demande-lui son nom',a:'What\'s your name?'},
+{mode:'ask',q:'My friend is Thomas.',fr:'Demande-lui qui est son ami',a:'Who is your friend?'},
+{mode:'ask',q:'J - O - S - H - U - A.',fr:'Demande-lui comment on épelle Joshua',a:'How do you spell Joshua?'},
+{mode:'ask',q:'I live in Switzerland.',fr:'Demande-lui où il habite',a:'Where do you live?'},
+{mode:'ask',q:'Bye!',fr:'Dis au revoir',a:'Bye!'},
+];
+const BUILD=[
+{fr:'Quel est ton nom ?',a:'What\'s your name ?'},{fr:'Qui est ton ami ?',a:'Who is your friend ?'},
+{fr:'Comment épelles-tu Joshua ?',a:'How do you spell Joshua ?'},{fr:'Où habites-tu ?',a:'Where do you live ?'},
+{fr:'J\'ai dix ans.',a:'I am ten .'},{fr:'Je viens de France.',a:'I\'m from France .'},
+{fr:'Je suis en Year 7.',a:'I\'m in Year 7 .'},{fr:'C\'est Louis.',a:'He is Louis .'}
+];
+let O,j,oscore;
+function startOral(){O=ORAL.slice();j=0;oscore=0;showOral()}
+function showOral(){
+ if(j>=O.length){score=oscore;Q={length:O.length};return end('Oral d\'anglais','oral')}
+ const o=O[j];const ask=o.mode==='ask';
+ app.innerHTML=`<div class="top"><button class="back" onclick="home()">← Menu</button><span class="pill">⭐ ${oscore}</span></div><div class="bar"><i style="width:${j/O.length*100}%"></i></div>
+ <div class="card center"><div class="sub" style="margin:0">${ask?'🎤 Dialogue 2 · C\'est TOI qui poses la question':'🎧 Dialogue 1 · Joshua te pose une question'}</div>
+ <button class="speak" onclick="say(O[j].q)">🔊</button>
+ <div class="q" id="heard" style="opacity:.0">${o.q}</div>
+ <div style="opacity:.85">💡 ${o.fr}</div>
+ <p>${ask?'Écoute Joshua… quelle question faut-il lui poser ? <b>Dis-la à voix haute !</b>':'Réponds à voix haute en anglais !'}</p>
+ <button class="btn g" onclick="$('heard').style.opacity=1">👀 Voir le texte</button>
+ <button class="btn" onclick="reveal()">Voir la réponse</button><div id="rv"></div></div>`;
+ setTimeout(()=>say(o.q),300);
+}
+function reveal(){const o=O[j];$('rv').innerHTML=`<div class="ans">${o.a}</div><button class="btn g" onclick="say(O[j].a)">🔊 Écouter</button><br><p>Tu l'avais bien dit ?</p><button class="btn" style="background:#66bb6a" onclick="oscore++;j++;showOral()">👍 Oui !</button><button class="btn" style="background:#ef5350;color:#fff" onclick="O.push(O[j]);j++;showOral()">👎 Je retente plus tard</button>`}
+
+let B,k,bscore,built,bpool;
+function startBuild(){B=shuffle(BUILD);k=0;bscore=0;showBuild()}
+function showBuild(){
+ if(k>=B.length){score=bscore;Q={length:B.length};return end('Phrases à construire','build')}
+ const b=B[k];built=[];bpool=shuffle(b.a.split(' '));drawBuild();
+}
+function drawBuild(){const b=B[k];app.innerHTML=`<div class="top"><button class="back" onclick="home()">← Menu</button><span class="pill">⭐ ${bscore}</span></div><div class="bar"><i style="width:${k/B.length*100}%"></i></div>
+<div class="card"><div class="sub" style="margin:0">🧩 Construis la phrase en anglais</div><div class="q">🇫🇷 ${b.fr}</div>
+<div class="opt" style="min-height:54px;background:rgba(255,202,40,.2)">${built.join(' ')}</div>
+<div class="chips">${bpool.map((w,n)=>`<button class="chip" onclick="bAdd(${n})">${w}</button>`).join('')}</div>
+<button class="btn g" onclick="built=[];bpool=shuffle(B[k].a.split(' '));drawBuild()">↺</button><div class="fb" id="fb"></div></div>`}
+function bAdd(n){built.push(bpool.splice(n,1)[0]);drawBuild();if(!bpool.length){const a=B[k].a;say(a.replace(/ \?/,'?').replace(/ \./,'.'));if(built.join(' ')===a){bscore++;$('fb').innerHTML='🎉 <b>Perfect!</b>'}else{$('fb').innerHTML='🤔 La bonne phrase : <b>'+a+'</b>';B.push(B[k])}$('fb').innerHTML+=`<br><button class="btn" onclick="k++;showBuild()">Next →</button>`}}
+
+/* ---------- COMMON ---------- */
+function end(name,key){const pct=Math.round(score/Q.length*100);saveBest(key,score);
+ const st=pct>=90?'🏆':pct>=70?'🌟':'💪';
+ app.innerHTML=`<div class="card center"><div class="star">${st}</div><h1>${name} terminé !</h1><p style="font-size:20px">${score} bonnes réponses du premier coup</p><p>${pct>=90?'Champion ! Tu connais ton cours par cœur.':pct>=70?'Super ! Encore une partie et c\'est parfait.':'Les questions ratées sont revenues : rejoue pour mieux mémoriser !'}</p><button class="btn" onclick="home()">Menu</button></div>`}
+function home(){try{speechSynthesis.cancel()}catch(e){}
+ app.innerHTML=`<h1>🎒 Mes révisions</h1><div class="sub">7P · Sciences & Anglais</div>
+ <button class="big m" onclick="startMush(12)">🍄 Champignons — partie rapide<br><small style="font-weight:400">12 questions mélangées</small></button>
+ <button class="big m" style="opacity:.9" onclick="startMush(MUSH.length)">🍄 Champignons — tout le cours<br><small style="font-weight:400">${MUSH.length} questions : QCM, trous, vrai/faux, ordre</small></button>
+ <button class="big e" onclick="startOral()">🎧 Oral d'anglais avec Joshua<br><small style="font-weight:400">Écoute, réponds à voix haute</small></button>
+ <button class="big q2" onclick="startBuild()">🧩 Construis tes phrases en anglais<br><small style="font-weight:400">Mots à remettre dans l'ordre</small></button>
+ <div class="sub">🔊 Monte le son et enlève le mode silencieux de l'iPad</div>`}
+try{speechSynthesis.getVoices();speechSynthesis.onvoiceschanged=()=>{}}catch(e){}
+home();
+</script>
+<div style="text-align:center;padding:18px 0 calc(env(safe-area-inset-bottom) + 18px);position:relative;z-index:5"><a href="./" style="display:inline-block;background:rgba(20,30,60,.75);color:#fff;font:600 15px system-ui,sans-serif;text-decoration:none;padding:10px 18px;border-radius:999px">← Tous mes devoirs</a></div>
+</body></html>

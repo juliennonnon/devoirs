@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="fr"><head>
+<link rel="apple-touch-icon" href="icon.png"><link rel="manifest" href="manifest.json"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Calcul Posé</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Patrick+Hand&display=swap">
+<style>
+/* Layout: cahier à carreaux — onglets d'opération, grille de calcul au centre, pavé numérique en bas */
+:root{
+  --paper:#fbfcff; --grid:#d5e2f5; --margin:#e8797b; --ink:#1f3a8a; --fg:#22304a; --muted:#6b7a95;
+  --accent:#f2a23a; --ok:#2f9e5b; --bad:#d9443f; --cell:#ffffff; --panel:#eef3fb; --sel:#fff2c9;
+  --ui:'Baloo 2',system-ui,sans-serif; --hand:'Patrick Hand','Comic Sans MS',cursive;
+  padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --paper:#18203a; --grid:#2a3659; --margin:#a8545a; --ink:#9cc0ff; --fg:#e6ecf8; --muted:#94a3c4;
+  --accent:#f5b354; --ok:#55c983; --bad:#f06a63; --cell:#212b4a; --panel:#202a47; --sel:#4a4220; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --paper:#18203a; --grid:#2a3659; --margin:#a8545a; --ink:#9cc0ff; --fg:#e6ecf8; --muted:#94a3c4;
+  --accent:#f5b354; --ok:#55c983; --bad:#f06a63; --cell:#212b4a; --panel:#202a47; --sel:#4a4220; color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--fg);font-family:var(--ui);
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:24px 24px;}
+.wrap{max-width:620px;margin:0 auto;padding-block:12px 24px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  display:flex;flex-direction:column;gap:12px}
+header{display:flex;align-items:center;justify-content:space-between;gap:8px}
+h1{margin:0;font-size:1.7rem;font-weight:800;color:var(--ink);letter-spacing:.5px}
+.stars{font-size:1.15rem;font-weight:700;background:var(--panel);border-radius:999px;padding:4px 14px}
+.tabs,.levels{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.levels{grid-template-columns:repeat(3,1fr)}
+button{font-family:var(--ui);cursor:pointer;border:none;color:var(--fg)}
+button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.tab{background:var(--panel);border-radius:14px;padding:6px 4px;font-size:1rem;font-weight:700;display:flex;flex-direction:column;align-items:center;line-height:1.1}
+.tab b{font-size:1.6rem;font-family:var(--hand);color:var(--ink)}
+.tab[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
+.tab[aria-pressed="true"] b{color:var(--paper)}
+.lv{background:transparent;border:2px solid var(--grid);border-radius:10px;padding:4px;font-weight:700;font-size:.95rem}
+.lv[aria-pressed="true"]{border-color:var(--accent);background:var(--panel)}
+.sheet{position:relative;background:var(--paper);border-radius:16px;padding:18px 12px 18px 40px;
+  box-shadow:0 2px 0 var(--grid),0 8px 24px rgba(30,50,100,.08);overflow-x:auto}
+.sheet::before{content:"";position:absolute;left:26px;top:0;bottom:0;width:2px;background:var(--margin);opacity:.7}
+.consigne{font-size:1.05rem;font-weight:700;margin:0 0 10px;color:var(--muted)}
+.op{display:grid;gap:3px;justify-content:center;font-family:var(--hand)}
+.c{width:var(--s,46px);height:var(--s,46px);display:flex;align-items:center;justify-content:center;font-size:calc(var(--s,46px)*.72);color:var(--ink);font-variant-numeric:tabular-nums}
+.hd{height:22px;font-family:var(--ui);font-size:.8rem;font-weight:800;color:var(--muted)}
+.c.in{background:var(--cell);border:2px dashed var(--muted);border-radius:8px;cursor:pointer;color:var(--fg)}
+.c.small{height:calc(var(--s,46px)*.62)}
+.c.small.in{font-size:calc(var(--s,46px)*.42);border-width:1.5px;color:var(--bad)}
+.c.small.in.scr{border-style:dotted}
+.c.sel{background:var(--sel);border-style:solid;border-color:var(--accent)}
+.c.ok{border-style:solid;border-color:var(--ok);color:var(--ok)}
+.c.bad{border-style:solid;border-color:var(--bad);color:var(--bad);animation:sh .3s}
+.c.sg{font-family:var(--ui);font-weight:800}
+.line{grid-column:1/-1;height:3px;background:var(--fg);border-radius:2px;margin:2px 0}
+@keyframes sh{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.msg{min-height:3.2em;background:var(--panel);border-radius:14px;padding:10px 14px;font-size:1.05rem;line-height:1.35}
+.msg.good{background:color-mix(in srgb,var(--ok) 18%,var(--panel))}
+.msg.oops{background:color-mix(in srgb,var(--bad) 14%,var(--panel))}
+.pad{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.k{background:var(--cell);border:2px solid var(--grid);border-radius:14px;font-family:var(--hand);font-size:2rem;padding:6px 0;color:var(--ink)}
+.k:active{transform:translateY(2px)}
+.acts{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.a{border-radius:14px;padding:10px 4px;font-size:1.1rem;font-weight:800}
+.a.go{background:var(--ink);color:var(--paper)}
+.a.help{background:var(--accent);color:#2b1a00}
+.a.new{background:var(--panel)}
+/* division */
+.divbox{display:flex;justify-content:center;gap:0;font-family:var(--hand)}
+.dleft{display:grid;gap:2px;padding-right:10px;border-right:3px solid var(--fg)}
+.dright{display:flex;flex-direction:column;padding-left:10px}
+.dright .dv{border-bottom:3px solid var(--fg);padding-bottom:2px}
+.c.q{color:var(--bad);background:var(--sel);border:2px solid var(--accent);border-radius:8px}
+.c.done{color:var(--ok)}
+.c.minus{color:var(--muted)}
+.uline{box-shadow:inset 0 -2px 0 var(--fg)}
+.ask{font-size:1.15rem;font-weight:700}
+.ans{display:inline-block;min-width:2.2em;text-align:center;font-family:var(--hand);font-size:1.6rem;background:var(--cell);border:2px solid var(--accent);border-radius:10px;padding:0 8px;margin-left:6px;color:var(--ink)}
+@media (prefers-reduced-motion:reduce){.c.bad{animation:none}}
+</style>
+</head><body>
+<div class="wrap">
+  <header><h1>Calcul Posé</h1><div class="stars" id="stars">⭐ 0</div></header>
+  <div class="tabs" role="group" aria-label="Opération">
+    <button class="tab" data-op="add"><b>+</b>Addition</button>
+    <button class="tab" data-op="sub"><b>−</b>Soustraction</button>
+    <button class="tab" data-op="mul"><b>×</b>Multiplication</button>
+    <button class="tab" data-op="div"><b>÷</b>Division</button>
+  </div>
+  <div class="levels" role="group" aria-label="Niveau">
+    <button class="lv" data-lv="1">Niveau 1</button>
+    <button class="lv" data-lv="2">Niveau 2</button>
+    <button class="lv" data-lv="3">Niveau 3</button>
+  </div>
+  <div class="sheet"><p class="consigne" id="consigne"></p><div id="area"></div></div>
+  <div class="msg" id="msg"></div>
+  <div class="pad" id="pad"></div>
+  <div class="acts">
+    <button class="a help" id="help">💡 Aide</button>
+    <button class="a go" id="check">Vérifier</button>
+    <button class="a new" id="next">Nouveau ↻</button>
+  </div>
+</div>
+
+<script>
+const $=s=>document.querySelector(s);
+const R=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const nd=n=>Math.pow(10,n-1), nx=n=>Math.pow(10,n)-1;
+let op='add', lv=1, stars=0, model=null, sel=null, div=null;
+try{stars=+localStorage.getItem('cp_stars')||0;op=localStorage.getItem('cp_op')||'add';lv=+localStorage.getItem('cp_lv')||1}catch(e){}
+const PLACE=['U','D','C','M','DM','CM'];
+
+function say(t,cls=''){const m=$('#msg');m.className='msg '+cls;m.innerHTML=t}
+function saveStars(){$('#stars').textContent='⭐ '+stars;try{localStorage.setItem('cp_stars',stars)}catch(e){}}
+
+/* ---------- construction des opérations en colonnes ---------- */
+// une rangée = tableau de W cellules {t:'g'|'i'|'s'|'e'|'sg', v, exp, small, graded}
+function rowGiven(n,W,sign){const s=String(n),r=[];for(let i=0;i<W;i++){const k=W-1-i;r.push(k<s.length?{t:'g',v:s[s.length-1-k]}:{t:'e'})}if(sign)r[0]={t:'sg',v:sign};return r}
+function rowInput(n,W,name){const s=String(n),r=[];for(let i=0;i<W;i++){const k=W-1-i;r.push(k<s.length?{t:'i',exp:s[s.length-1-k],v:'',graded:true,row:name,k}:{t:'e'})}return r}
+function rowCarry(carries,W,graded){// carries[k] = retenue posée au-dessus de la colonne k
+  const r=[];for(let i=0;i<W;i++){const k=W-1-i;r.push(k>=1&&i>0?{t:'i',small:true,exp:carries[k]?String(carries[k]):'',v:'',graded:false,cgraded:graded,scr:!graded,k}:{t:'e',small:true})}return r}
+
+function build(){
+  let rows=[],lines=[],W,cons,info={};
+  if(op==='add'){
+    const d=[2,3,4][lv-1];const a=R(nd(d),nx(d)),b=R(nd(d),nx(d)),s=a+b;W=String(s).length+1;
+    const car=[];let c=0;for(let k=0;k<W;k++){car[k]=c;const t=dig(a,k)+dig(b,k)+c;c=t>=10?1:0}
+    rows=[rowCarry(car,W,true),rowGiven(a,W),rowGiven(b,W,'+'),rowInput(s,W,'res')];lines=[3];
+    cons='Pose l’addition. Écris les retenues dans les petites cases rouges.';info={a,b,car};
+  }else if(op==='sub'){
+    const d=[2,3,4][lv-1];let a=R(nd(d),nx(d)),b=R(nd(d-1),a-1);if(lv>1&&Math.random()<.5)b=R(nd(d),a-1);
+    W=String(a).length+1;rows=[rowCarry([],W,false),rowGiven(a,W),rowGiven(b,W,'−'),rowInput(a-b,W,'res')];lines=[3];
+    cons='Pose la soustraction. Les petites cases servent de brouillon pour tes retenues.';info={a,b};
+  }else{
+    if(lv<3){const a=R(nd(lv+1),nx(lv+1)),b=R(2,9),p=a*b;W=String(p).length+1;
+      const car=[];let c=0;for(let k=0;k<W;k++){car[k]=c;const t=dig(a,k)*b+c;c=Math.floor(t/10)}
+      rows=[rowCarry(car,W,true),rowGiven(a,W),rowGiven(b,W,'×'),rowInput(p,W,'res')];lines=[3];
+      cons='Pose la multiplication. Écris les retenues dans les petites cases rouges.';info={a,b,car};
+    }else{const a=R(12,99),b=R(12,49),u=b%10,dz=Math.floor(b/10),p1=a*u,p2=a*dz*10,p=a*b;W=String(p).length+1;
+      rows=[rowCarry([],W,false),rowGiven(a,W),rowGiven(b,W,'×'),rowInput(p1,W,'p1'),rowInput(p2,W,'p2'),rowInput(p,W,'res')];
+      rows[4][0]={t:'sg',v:'+'};lines=[3,5];
+      cons='Multiplie d’abord par les unités, puis par les dizaines (n’oublie pas le 0 !), puis additionne.';info={a,b,u,dz,p1,p2};}
+  }
+  return {rows,lines,W,cons,info};
+}
+const dig=(n,k)=>Math.floor(n/Math.pow(10,k))%10;
+
+function newEx(){
+  sel=null;div=null;
+  document.querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-pressed',b.dataset.op===op));
+  document.querySelectorAll('.lv').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.lv===lv));
+  try{localStorage.setItem('cp_op',op);localStorage.setItem('cp_lv',lv)}catch(e){}
+  if(op==='div'){newDiv();return}
+  model=build();$('#consigne').textContent=model.cons;
+  // sélection initiale : case la plus à droite de la première ligne de résultat
+  const ri=model.rows.findIndex(r=>r.some(c=>c.graded));sel=[ri,model.W-1];
+  say('Commence par la colonne des <b>unités</b>, tout à droite. Touche une case puis un chiffre.');
+  render();
+}
+
+function render(){
+  const {rows,lines,W}=model,area=$('#area');
+  const s=Math.max(32,Math.min(52,Math.floor((Math.min(window.innerWidth,620)-110)/W)));
+  let h=`<div class="op" style="--s:${s}px;grid-template-columns:repeat(${W},${s}px)">`;
+  for(let i=0;i<W;i++){const k=W-1-i;h+=`<div class="c hd">${i===0?'':PLACE[k]||''}</div>`}
+  rows.forEach((r,ri)=>{
+    if(lines.includes(ri))h+='<div class="line"></div>';
+    r.forEach((c,ci)=>{
+      let cl='c'+(c.small?' small':'');
+      if(c.t==='i'){cl+=' in'+(c.scr?' scr':'')+(sel&&sel[0]===ri&&sel[1]===ci?' sel':'')+(c.st?' '+c.st:'');
+        h+=`<div class="${cl}" data-r="${ri}" data-c="${ci}" role="button" aria-label="case">${c.v}</div>`}
+      else h+=`<div class="${cl}${c.t==='sg'?' sg':''}">${c.v||''}</div>`;
+    });
+  });
+  area.innerHTML=h+'</div>';
+  area.querySelectorAll('.in').forEach(e=>e.onclick=()=>{sel=[+e.dataset.r,+e.dataset.c];render()});
+}
+
+function typeDigit(d){
+  if(op==='div'){divType(d);return}
+  if(!sel)return;const c=model.rows[sel[0]][sel[1]];c.v=String(d);c.st='';
+  if(!c.small){// avance vers la gauche dans la même ligne
+    let j=sel[1]-1;while(j>=0&&model.rows[sel[0]][j].t!=='i')j--;
+    if(j>=0)sel=[sel[0],j];
+  }
+  render();
+}
+function erase(){if(op==='div'){divErase();return}if(!sel)return;const c=model.rows[sel[0]][sel[1]];c.v='';c.st='';render()}
+
+function check(){
+  if(op==='div'){divCheck();return}
+  let all=true,carryBad=false;
+  model.rows.forEach(r=>r.forEach(c=>{
+    if(c.graded){c.st=c.v===c.exp?'ok':'bad';if(c.st==='bad')all=false}
+    else if(c.cgraded&&c.v!==''){c.st=c.v===c.exp?'ok':'bad';if(c.st==='bad')carryBad=true}
+  }));
+  render();
+  if(all){stars++;saveStars();say('🎉 <b>Bravo !</b> Le résultat est juste.'+(carryBad?' (Vérifie quand même une retenue en rouge.)':'')+' Touche « Nouveau » pour continuer.','good')}
+  else say('Presque ! Les cases <b>rouges</b> ne sont pas justes. Touche une case rouge puis « Aide » pour un indice.','oops');
+}
+
+function help(){
+  if(op==='div'){divHelp();return}
+  if(!sel){say('Touche d’abord une case.');return}
+  const {info,W}=model,k=W-1-sel[1],row=model.rows[sel[0]][sel[1]].row||'carry',P=['unités','dizaines','centaines','milliers','dizaines de milliers'][k]||'';
+  if(op==='add'){const x=dig(info.a,k),y=dig(info.b,k),c=info.car[k],t=x+y+c;
+    say(`Colonne des <b>${P}</b> : ${x} + ${y}${c?` + <b style="color:var(--bad)">${c}</b> (retenue)`:''} = <b>${t}</b>. `+(t>=10?`J’écris <b>${t%10}</b> et je retiens <b>1</b> dans la colonne de gauche.`:`J’écris <b>${t}</b>.`));}
+  else if(op==='sub'){let a=info.a,b=info.b,bor=0,txt='';for(let j=0;j<=k;j++){let x=dig(a,j)-bor,y=dig(b,j);
+      if(j===k){txt=x<y?`Colonne des <b>${P}</b> : ${x} est plus petit que ${y}. J’emprunte une dizaine : <b>${x+10} − ${y} = ${x+10-y}</b>, et j’enlève 1 dans la colonne de gauche.`:`Colonne des <b>${P}</b> : ${bor?`(après l’emprunt, il reste ${x}) `:''}<b>${x} − ${y} = ${x-y}</b>.`}
+      bor=x<y?1:0}say(txt)}
+  else if(lv<3){const x=dig(info.a,k),c=info.car[k],t=x*info.b+c;
+    say(`Colonne des <b>${P}</b> : ${x} × ${info.b} = ${x*info.b}${c?` , + <b style="color:var(--bad)">${c}</b> de retenue = ${t}`:''}. `+(t>=10?`J’écris <b>${t%10}</b> et je retiens <b>${Math.floor(t/10)}</b>.`:`J’écris <b>${t}</b>.`))}
+  else{if(row==='p1')say(`1re ligne : ${info.a} × <b>${info.u}</b> (le chiffre des unités) = ${info.p1}.`);
+    else if(row==='p2')say(`2e ligne : on multiplie par les dizaines. J’écris d’abord un <b>0</b> aux unités, puis ${info.a} × <b>${info.dz}</b>. Résultat : ${info.p2}.`);
+    else say(`Dernière ligne : additionne les deux lignes : ${info.p1} + ${info.p2}. Commence par les unités !`)}
+}
+
+/* ---------- division guidée (potence) ---------- */
+function newDiv(){
+  let n,d;
+  if(lv===1){d=R(2,5);n=d*R(11,Math.floor(99/d))}
+  else if(lv===2){d=R(2,9);n=R(100,999)}
+  else{d=R(3,9);n=R(1000,9999)}
+  const s=String(n);let i=0,cur=+s[0];while(cur<d&&i<s.length-1){i++;cur=cur*10+ +s[i]}
+  const steps=[];
+  while(true){const q=Math.floor(cur/d),p=q*d,r=cur-p;steps.push({cur,end:i,q,p,r});if(i>=s.length-1)break;i++;cur=r*10+ +s[i]}
+  div={n,d,s,steps,si:0,ph:'q',val:'',tries:0};
+  $('#consigne').textContent='Division guidée : on répond à une petite question à la fois.';
+  say(`On partage <b>${n}</b> en <b>${d}</b>. Regarde le nombre en jaune.`);
+  renderDiv();
+}
+function renderDiv(){
+  const {s,d,steps,si,ph}=div,L=s.length,qs=steps.length;
+  const sz=Math.max(32,Math.min(48,Math.floor((Math.min(window.innerWidth,620)-140)/(L+qs+1))));
+  const st=steps[Math.min(si,qs-1)];
+  const grid=[];const put=(row,col,v,cl='')=>{(grid[row]=grid[row]||[])[col]={v,cl}};
+  // dividende
+  for(let j=0;j<L;j++)put(0,j+1,s[j],si<qs&&j<=st.end&&j>=st.end-String(st.cur).length+1?'q':'');
+  steps.forEach((t,k)=>{if(k>si)return;const pr=String(t.p),rr=String(t.r),r1=1+2*k,r2=r1+1;
+    const showP=k<si||(k===si&&(ph==='r'||ph==='done')),showR=k<si||ph==='done';
+    const active=k===si&&ph==='p';
+    if(showP||active){put(r1,t.end+1-pr.length,'−','minus');for(let j=0;j<pr.length;j++)put(r1,t.end+2-pr.length+j,active?(j===pr.length-1?'?':''):pr[j],active?'q':'uline')}
+    const ra=k===si&&ph==='r';
+    if(showR||ra){for(let j=0;j<rr.length;j++)put(r2,t.end+1-rr.length+1+j,ra?(j===rr.length-1?'?':''):rr[j],ra?'q':(k===qs-1?'done':''));
+      if(k<qs-1&&showR)put(r2,t.end+2,s[t.end+1],'q'===''?'':'minus')}
+  });
+  const rowsN=Math.max(1,grid.length),cols=L+1;
+  let left=`<div class="dleft" style="--s:${sz}px;grid-template-columns:repeat(${cols},${sz}px)">`;
+  for(let r=0;r<rowsN;r++)for(let c=0;c<cols;c++){const g=(grid[r]||[])[c];left+=`<div class="c ${g?g.cl:''}">${g?g.v:''}</div>`}
+  left+='</div>';
+  let q='';steps.forEach((t,k)=>{q+=`<div class="c ${k===si&&ph==='q'?'q':''}">${k<si||(k===si&&ph!=='q')?t.q:(k===si?'?':'')}</div>`});
+  const right=`<div class="dright" style="--s:${sz}px"><div class="c dv" style="width:auto;justify-content:flex-start">${d}</div><div style="display:flex">${q}</div></div>`;
+  $('#area').innerHTML=`<div class="divbox">${left}${right}</div>`;
+  askDiv();
+}
+function askDiv(){
+  const {d,steps,si,ph,val}=div;if(ph==='end')return;const t=steps[si];const box=`<span class="ans">${val||'&nbsp;'}</span>`;
+  const q={q:`Dans <b>${t.cur}</b>, combien de fois <b>${d}</b> ?`,p:`Combien font <b>${t.q} × ${d}</b> ?`,r:`Combien font <b>${t.cur} − ${t.p}</b> ?`}[ph];
+  if(q)say(`<span class="ask">${q}</span> ${box}`);
+}
+function divType(x){if(!div||div.ph==='end'||div.ph==='done')return;if(div.val.length<4)div.val+=x;askDiv()}
+function divErase(){if(!div)return;div.val=div.val.slice(0,-1);askDiv()}
+function divCheck(){
+  const D=div;if(D.ph==='end'||D.ph==='done')return;const t=D.steps[D.si];const exp={q:t.q,p:t.p,r:t.r}[D.ph];
+  if(D.val===''){say('Écris ta réponse avec les chiffres, puis touche « Vérifier ».');return}
+  if(+D.val!==exp){D.tries++;D.val='';say(`Pas tout à fait… essaie encore ! ${D.tries>1?'Touche « Aide » si tu veux un indice.':''}`,'oops');setTimeout(askDiv,1200);return}
+  D.val='';D.tries=0;
+  if(D.ph==='q')D.ph='p';else if(D.ph==='p')D.ph='r';
+  else{D.ph='done';renderDiv();
+    if(D.si<D.steps.length-1){say(`Bien ! Il reste ${t.r}. On <b>abaisse</b> le chiffre suivant : ça fait <b>${D.steps[D.si+1].cur}</b>.`,'good');
+      setTimeout(()=>{D.si++;D.ph='q';renderDiv()},1800)}
+    else{D.ph='end';stars++;saveStars();const Q=Math.floor(D.n/D.d),Rr=D.n%D.d;
+      say(`🎉 <b>Bravo !</b> ${D.n} ÷ ${D.d} = <b>${Q}</b>${Rr?`, reste <b>${Rr}</b>`:' (reste 0, la division tombe juste)'}.<br>Vérification : ${Q} × ${D.d}${Rr?` + ${Rr}`:''} = ${D.n} ✔`,'good')}
+    return}
+  renderDiv();
+}
+function divHelp(){
+  const D=div;if(!D||D.ph==='end'||D.ph==='done')return;const t=D.steps[D.si];
+  if(D.ph==='q'){let tbl=[];for(let i=1;i<=9;i++){const v=i*D.d;tbl.push(v<=t.cur?`${i}×${D.d}=${v}`:`<s>${i}×${D.d}=${v}</s>`);if(v>t.cur)break}
+    say(`Cherche dans la table de ${D.d} le plus grand résultat qui ne dépasse pas ${t.cur} :<br>${tbl.join(' · ')}<br><span class="ans">${D.val||'&nbsp;'}</span>`)}
+  else if(D.ph==='p')say(`C’est la table de ${D.d} : ${t.q} fois ${D.d}. <span class="ans">${D.val||'&nbsp;'}</span>`);
+  else say(`Enlève ${t.p} à ${t.cur}. Le reste doit être plus petit que ${D.d}. <span class="ans">${D.val||'&nbsp;'}</span>`);
+}
+
+/* ---------- interface ---------- */
+let ph=`<button class="k" data-d="1">1</button><button class="k" data-d="2">2</button><button class="k" data-d="3">3</button><button class="k" data-d="4">4</button><button class="k" data-d="5">5</button><button class="k" data-d="6">6</button><button class="k" data-d="7">7</button><button class="k" data-d="8">8</button><button class="k" data-d="9">9</button><button class="k" data-d="0">0</button>`;
+$('#pad').innerHTML=ph;
+const er=document.createElement('button');er.className='a new';er.textContent='⌫ Effacer';er.style.gridColumn='1/-1';er.onclick=erase;$('#pad').appendChild(er);
+$('#pad').querySelectorAll('.k').forEach(b=>b.onclick=()=>typeDigit(+b.dataset.d));
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{op=b.dataset.op;newEx()});
+document.querySelectorAll('.lv').forEach(b=>b.onclick=()=>{lv=+b.dataset.lv;newEx()});
+$('#check').onclick=check;$('#help').onclick=help;$('#next').onclick=newEx;
+document.addEventListener('keydown',e=>{if(/^[0-9]$/.test(e.key))typeDigit(+e.key);else if(e.key==='Backspace')erase();else if(e.key==='Enter')check()});
+window.addEventListener('resize',()=>{op==='div'?div&&renderDiv():model&&render()});
+saveStars();newEx();
+</script>
+
+<div style="text-align:center;padding:18px 0 calc(env(safe-area-inset-bottom) + 18px);position:relative;z-index:5"><a href="./" style="display:inline-block;background:rgba(20,30,60,.75);color:#fff;font:600 15px system-ui,sans-serif;text-decoration:none;padding:10px 18px;border-radius:999px">← Tous mes devoirs</a></div>
+</body></html>
